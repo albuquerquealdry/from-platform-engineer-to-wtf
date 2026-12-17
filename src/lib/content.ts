@@ -14,7 +14,9 @@ export interface Normalized {
   fallback?: boolean;
 }
 
-const published = ({ data }: { data: { draft: boolean } }) => !data.draft;
+// SHOW_DRAFTS=1 npm run dev  -> drafts appear too (local review only; the deploy never sets it)
+const showDrafts = process.env.SHOW_DRAFTS === '1';
+const published = ({ data }: { data: { draft: boolean } }) => showDrafts || !data.draft;
 
 /** Published entries of one collection, one version per entry for `lang` (translation or the original). */
 export async function entriesOf<C extends 'migration' | 'projects' | 'notes'>(collection: C, lang: Lang) {

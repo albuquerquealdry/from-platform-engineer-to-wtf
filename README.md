@@ -31,6 +31,7 @@ tag disappears from every page.
 ```bash
 npm install
 npm run dev        # http://localhost:4321
+SHOW_DRAFTS=1 npm run dev   # same, with drafts visible (local review)
 npm run build      # -> dist/
 npm run preview    # serve the build
 
