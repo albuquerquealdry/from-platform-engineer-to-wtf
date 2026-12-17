@@ -97,6 +97,28 @@ at the bottom under the `● CURRENT` marker. Ordering comes from `number`, not 
 
 ---
 
+## Two languages (EN | PT)
+
+The site lives in English at `/` and in Portuguese at `/pt/`. The `EN | PT` switch in the header
+takes you to the same page in the other language.
+
+- **Interface strings** are in `src/i18n.ts` (`UI.en` / `UI.pt`). Site tagline/description,
+  status block, series and category names have their Portuguese version in `src/config.mjs`.
+- **A translated entry** sits next to the original, under a `pt/` folder, with the **same file
+  name**:
+
+  ```
+  content/migration/009-x.mdx      ->  /logs/009-x/
+  content/migration/pt/009-x.mdx   ->  /pt/logs/009-x/
+  ```
+
+  Inside `pt/`, imports go one level further up (`'../../../src/components/Callout.astro'`).
+- **No translation yet?** The page still exists in the other language: it shows the original
+  text with a notice, and lists mark it with a small `EN`/`PT` tag. Each RSS feed (`/rss.xml`,
+  `/pt/rss.xml`) only carries entries actually written in its language.
+- Routes: every page in `src/pages/` has a twin in `src/pages/pt/`; both render the same view
+  from `src/views/`, which reads the language from the URL.
+
 ## What you can use in a post
 
 Standard Markdown, plus:

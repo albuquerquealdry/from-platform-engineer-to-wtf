@@ -1457,3 +1457,40 @@ pre.astro-code {
     clip-path: inset(0 0 0 0);
   }
 }
+
+/* ---------- idiomas (EN | PT) ---------- */
+.lang-switch {
+  display: inline-flex;
+  gap: 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  color: var(--ink-3);
+}
+.lang-switch [aria-current='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lang-switch:hover span:not([aria-current='true']) {
+  color: var(--ink);
+}
+.lang-tag {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.4em;
+  border: 1px solid var(--ink-3);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  vertical-align: 1px;
+}
+.lang-notice {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  border-left: 2px solid var(--ink-3);
+  padding-left: 0.8rem;
+}

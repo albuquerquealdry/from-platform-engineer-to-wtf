@@ -4,6 +4,8 @@
 ---
 
 <script>
+  const pt = document.documentElement.lang.startsWith('pt');
+  const L = pt ? { copy: 'Copiar', copied: 'Copiado', failed: 'Falhou' } : { copy: 'Copy', copied: 'Copied', failed: 'Failed' };
   const blocks = document.querySelectorAll<HTMLPreElement>('.prose pre.astro-code');
 
   for (const pre of blocks) {
@@ -22,18 +24,18 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy-btn';
-    button.textContent = 'Copy';
+    button.textContent = L.copy;
 
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(pre.innerText);
-        button.textContent = 'Copied';
+        button.textContent = L.copied;
         button.dataset.copied = 'true';
       } catch {
-        button.textContent = 'Failed';
+        button.textContent = L.failed;
       }
       setTimeout(() => {
-        button.textContent = 'Copy';
+        button.textContent = L.copy;
         delete button.dataset.copied;
       }, 1600);
     });

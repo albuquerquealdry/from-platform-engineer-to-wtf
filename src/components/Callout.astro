@@ -5,12 +5,10 @@ interface Props {
   label?: string;
 }
 
+import { langOf, t } from '../i18n';
+
 const { type = 'note', label } = Astro.props;
-const defaults: Record<string, string> = {
-  note: 'Note',
-  broke: 'What broke',
-  learned: 'What I learned',
-};
+const defaults: Record<string, string> = t(langOf(Astro.url)).callout;
 ---
 
 <aside class:list={['callout', `callout--${type}`]}>

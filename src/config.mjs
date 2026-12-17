@@ -13,6 +13,12 @@ export const SITE = {
   base: '/from-platform-engineer-to-wtf',
   author: 'Aldry Albuquerque',
   locale: 'en',
+  // Portuguese version of the texts above (the site lives in English at / and in Portuguese at /pt/).
+  pt: {
+    tagline: 'A jornada de um Platform Engineer por MLOps, IA e decisões questionáveis.',
+    description:
+      'Um diário de engenharia sobre a transição de Platform Engineering e SRE para MLOps, ML e sistemas de IA: aprendendo construindo, quebrando coisas e, de vez em quando, entendendo por que quebraram.',
+  },
   // Clixy feedback widget. Publishable key, safe in client code.
   // Empty string removes the script entirely.
   clixyKey: 'pk_live_oOlYStsXMHKNu_L7YrevYKr8m1zgEM_8o1YcZFc2aWY',
@@ -32,6 +38,7 @@ export const STATUS = {
   to: 'MLOps / AI',
   currently: 'FIGURING IT OUT',
   node: 'MLOps',
+  pt: { state: 'MIGRANDO', currently: 'DESCOBRINDO NO CAMINHO' },
 };
 
 /** Rough, honest, self-assessed. Not a skill tree. */
@@ -53,7 +60,39 @@ export const SERIES = {
       'A build log: an AI app generator inside an internal developer portal. ' +
       'Chat in, Next.js app out, rendered live in a Kubernetes pod: cost ' +
       'guards, a multi-agent crew and everything that broke along the way.',
+    pt: {
+      title: 'Construindo um AI App Builder',
+      description:
+        'Um build log: um gerador de apps com IA dentro de um portal interno de desenvolvimento. ' +
+        'Entra um chat, sai um app Next.js rodando ao vivo num pod Kubernetes: travas de custo, ' +
+        'um time de agentes e tudo o que quebrou pelo caminho.',
+    },
   },
+  'leona-agent': {
+    title: 'leona-agent: A Team of Cats That Writes Code',
+    description:
+      'A build log of a personal side project on a Mac mini: AI agents drawn as cats that plan a ' +
+      'project with me, split it into cards and write the code in isolated containers. Including ' +
+      'the version I threw away.',
+    pt: {
+      title: 'leona-agent: um time de gatos que programa',
+      description:
+        'O build log de um projeto pessoal num Mac mini: agentes de IA desenhados como gatos que ' +
+        'planejam um projeto comigo, dividem em cards e escrevem o código em containers isolados. ' +
+        'Inclusive a versão que eu joguei fora.',
+    },
+  },
+};
+
+/** Display name of each category in Portuguese (the slug stays the English one). */
+export const CATEGORY_PT = {
+  Migration: 'Migração',
+  MLOps: 'MLOps',
+  AI: 'IA',
+  ML: 'ML',
+  Infrastructure: 'Infraestrutura',
+  Projects: 'Projetos',
+  Notes: 'Notas',
 };
 
 /** Keep this list short on purpose. */

@@ -1,0 +1,26 @@
+---
+/** A note or a project page. */
+import { render } from 'astro:content';
+import Article from '../layouts/Article.astro';
+import { readingTime } from '../lib/utils';
+import { langOf, t } from '../i18n';
+
+const { entry, kind } = Astro.props as { entry: any; kind: 'notes' | 'projects' };
+const T = t(langOf(Astro.url));
+const { Content, headings } = await render(entry);
+const stamp = kind === 'notes' ? T.noteStamp : T.projectStamp(T.status[entry.data.status] ?? entry.data.status);
+---
+
+<Article
+  title={entry.data.title}
+  description={entry.data.description}
+  date={entry.data.date}
+  category={entry.data.category}
+  tags={entry.data.tags}
+  headings={headings}
+  minutes={readingTime(entry.body)}
+  stamp={stamp}
+  fallback={entry.fallback}
+>
+  <Content />
+</Article>

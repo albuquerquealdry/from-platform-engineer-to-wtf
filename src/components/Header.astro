@@ -1,34 +1,41 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
-import { url } from '../lib/utils';
+import { alternate, langOf, lurl, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
+const other = lang === 'pt' ? 'en' : 'pt';
 
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const isActive = (href: string) => {
-  const target = url(href).replace(/\/+$/, '');
+  const target = lurl(href, lang).replace(/\/+$/, '');
   return path === target || path.startsWith(target + '/');
 };
 
 const nav = [
-  { href: '/logs', label: 'Logs' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/notes', label: 'Notes' },
-  { href: '/about', label: 'About' },
+  { href: '/logs', label: T.nav.logs },
+  { href: '/projects', label: T.nav.projects },
+  { href: '/notes', label: T.nav.notes },
+  { href: '/about', label: T.nav.about },
 ];
 ---
 
 <header class="site-header">
   <div class="page site-header__inner">
-    <a class="site-header__mark" href={url('/')}>
+    <a class="site-header__mark" href={lurl('/', lang)}>
       Platform Engineer <span aria-hidden="true">→</span> <span class="wtf">WTF</span>
     </a>
-    <nav class="site-nav" aria-label="Primary">
+    <nav class="site-nav" aria-label={T.primaryNav}>
       {
         nav.map((item) => (
-          <a href={url(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
+          <a href={lurl(item.href, lang)} aria-current={isActive(item.href) ? 'page' : undefined}>
             {item.label}
           </a>
         ))
       }
+      <a class="lang-switch" href={alternate(Astro.url, other)} hreflang={t(other).htmlLang} lang={t(other).htmlLang} title={T.switchTo} data-lang-switch={other}>
+        <span aria-current={lang === 'en' ? 'true' : undefined}>EN</span><span aria-hidden="true">|</span><span aria-current={lang === 'pt' ? 'true' : undefined}>PT</span>
+      </a>
       <ThemeToggle />
     </nav>
   </div>

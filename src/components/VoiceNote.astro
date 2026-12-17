@@ -5,6 +5,9 @@
  */
 import { SITE } from '../config.mjs';
 import { url } from '../lib/utils';
+import { langOf, t } from '../i18n';
+
+const T = t(langOf(Astro.url));
 
 interface Props {
   /** Path under public/, e.g. "/audio/001-foundation.m4a". */
@@ -19,12 +22,12 @@ const { src, duration, caption } = Astro.props;
 const firstName = SITE.author.split(' ')[0];
 ---
 
-<aside class="voice-note" aria-label="Voice note from the author">
+<aside class="voice-note" aria-label={T.voiceNoteLabel}>
   <p class="voice-note__label">
     <span class="dot dot--pulse" aria-hidden="true"></span>
-    Voice note{duration && <span class="voice-note__duration">{duration}</span>}
+    {T.voiceNote}{duration && <span class="voice-note__duration">{duration}</span>}
   </p>
-  <p class="voice-note__title">{firstName}, out loud</p>
+  <p class="voice-note__title">{T.outLoud(firstName)}</p>
   <audio controls preload="metadata" src={url(src)}></audio>
   {caption && <p class="voice-note__caption">{caption}</p>}
 </aside>

@@ -1,0 +1,9 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Category from '../../../views/Category.astro';
+import { categoryPaths } from '../../../lib/paths';
+
+export const getStaticPaths = (() => categoryPaths('pt')) satisfies GetStaticPaths;
+---
+
+<Category {...Astro.props} />

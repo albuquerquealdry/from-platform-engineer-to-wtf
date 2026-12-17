@@ -4,6 +4,10 @@ import { SITE } from '../config.mjs';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { url } from '../lib/utils';
+import { alternate, langOf, lurl, siteText, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
 
 interface Props {
   title?: string;
@@ -17,7 +21,7 @@ interface Props {
 
 const {
   title,
-  description = SITE.description,
+  description = siteText(lang).description,
   type = 'website',
   publishedAt,
   bare = false,
@@ -29,13 +33,17 @@ const ogImage = new URL(url('/og.png'), Astro.site);
 ---
 
 <!doctype html>
-<html lang={SITE.locale}>
+<html lang={T.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL(alternate(Astro.url, 'en'), Astro.site)} />
+    <link rel="alternate" hreflang="pt-BR" href={new URL(alternate(Astro.url, 'pt'), Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(alternate(Astro.url, 'en'), Astro.site)} />
+    <meta property="og:locale" content={lang === 'pt' ? 'pt_BR' : 'en_US'} />
 
     <meta property="og:type" content={type} />
     <meta property="og:title" content={pageTitle} />
@@ -57,7 +65,7 @@ const ogImage = new URL(url('/og.png'), Astro.site);
     <meta name="theme-color" content="#14140f" media="(prefers-color-scheme: dark)" />
 
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={url('/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={lurl('/rss.xml', lang)} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
 
     {
@@ -78,7 +86,7 @@ const ogImage = new URL(url('/og.png'), Astro.site);
   </head>
 
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{T.skip}</a>
     <Header />
     <main class="main" id="main">
       <slot />

@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import EntryList from '../components/EntryList.astro';
+import { pad } from '../lib/utils';
+import { categoryName, langOf, lurl, t } from '../i18n';
+
+const { category, entries } = Astro.props;
+const lang = langOf(Astro.url);
+const T = t(lang);
+const name = categoryName(category, lang);
+const items = entries.map((e: any) => ({
+  href: e.href,
+  title: e.title,
+  date: e.date,
+  description: e.description,
+  meta: [e.number !== undefined ? T.log(pad(e.number)) : e.collection],
+  fallback: e.fallback,
+}));
+---
+
+<Base title={name} description={T.categoryDescription(name)}>
+  <div class="page">
+    <div class="section-head">
+      <h2>{name}</h2>
+      <span class="aside">{T.entries(entries.length)}</span>
+    </div>
+    <EntryList items={items} />
+    <p style="margin-top:3rem">
+      <a class="text-link" href={lurl('/logs', lang)}>{T.allMigrationLogs}</a>
+    </p>
+  </div>
+</Base>

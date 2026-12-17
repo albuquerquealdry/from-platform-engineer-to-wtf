@@ -3,7 +3,11 @@ import type { MarkdownHeading } from 'astro';
 import Base from './Base.astro';
 import CodeCopy from '../components/CodeCopy.astro';
 import { SITE } from '../config.mjs';
-import { formatDate, isoDate, slugifyCategory, url } from '../lib/utils';
+import { formatDate, isoDate, slugifyCategory } from '../lib/utils';
+import { categoryName, langOf, lurl, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
 
 interface Props {
   title: string;
@@ -21,6 +25,8 @@ interface Props {
   series?: { href: string; title: string } | null;
   prev?: { href: string; title: string } | null;
   next?: { href: string; title: string } | null;
+  /** The text shown is the original language (no translation yet). */
+  fallback?: boolean;
 }
 
 const {
@@ -36,6 +42,7 @@ const {
   series = null,
   prev,
   next,
+  fallback = false,
 } = Astro.props;
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -58,11 +65,11 @@ const schema = {
       {number && <p class="article-head__num">{number}</p>}
       <h1 class="article-head__title">{title}</h1>
       <div class="article-head__meta">
-        <time datetime={isoDate(date)}>{formatDate(date)}</time>
+        <time datetime={isoDate(date)}>{formatDate(date, T.dateLocale)}</time>
         <span class="sep" aria-hidden="true">·</span>
-        <a class="text-link" href={url(`/category/${slugifyCategory(category)}`)}>{category}</a>
+        <a class="text-link" href={lurl(`/category/${slugifyCategory(category)}`, lang)}>{categoryName(category, lang)}</a>
         <span class="sep" aria-hidden="true">·</span>
-        <span>{minutes} min read</span>
+        <span>{T.minRead(minutes)}</span>
       </div>
       {
         stamp &&
@@ -77,14 +84,15 @@ const schema = {
     </header>
 
     <div class="article-layout">
-      <div class="prose">
+      <div class="prose" lang={fallback ? (lang === 'pt' ? 'en' : 'pt-BR') : undefined}>
+        {fallback && <p class="lang-notice" lang={T.htmlLang}>{T.untranslated}</p>}
         <slot />
       </div>
 
       {
         toc.length > 2 && (
-          <nav class="toc" aria-label="On this page">
-            <p class="toc__title">On this page</p>
+          <nav class="toc" aria-label={T.onThisPage}>
+            <p class="toc__title">{T.onThisPage}</p>
             <ol>
               {toc.map((h) => (
                 <li data-depth={h.depth}>
@@ -109,16 +117,16 @@ const schema = {
 
     {
       (prev || next) && (
-        <nav class="prev-next" aria-label="Adjacent entries">
+        <nav class="prev-next" aria-label={T.adjacent}>
           {prev && (
             <a href={prev.href}>
-              <span class="dir">← Previous</span>
+              <span class="dir">{T.previous}</span>
               {prev.title}
             </a>
           )}
           {next && (
             <a class="next" href={next.href}>
-              <span class="dir">Next →</span>
+              <span class="dir">{T.next}</span>
               {next.title}
             </a>
           )}

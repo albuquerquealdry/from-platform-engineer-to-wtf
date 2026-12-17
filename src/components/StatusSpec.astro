@@ -1,5 +1,9 @@
 ---
-import { STATUS } from '../config.mjs';
+import { langOf, statusFor, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const K = t(lang).statusKeys;
+const STATUS = statusFor(lang);
 
 interface Props {
   /** Drop the FROM/TO rows for tighter spots. */
@@ -9,14 +13,14 @@ const { compact = false } = Astro.props;
 
 const rows = compact
   ? [
-      { key: 'Status', val: STATUS.state, dot: true },
-      { key: 'Current node', val: STATUS.node },
+      { key: K.status, val: STATUS.state, dot: true },
+      { key: K.node, val: STATUS.node },
     ]
   : [
-      { key: 'Status', val: STATUS.state, dot: true },
-      { key: 'From', val: STATUS.from },
-      { key: 'To', val: STATUS.to },
-      { key: 'Currently', val: STATUS.currently },
+      { key: K.status, val: STATUS.state, dot: true },
+      { key: K.from, val: STATUS.from },
+      { key: K.to, val: STATUS.to },
+      { key: K.currently, val: STATUS.currently },
     ];
 ---
 

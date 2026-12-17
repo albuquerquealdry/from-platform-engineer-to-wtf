@@ -1,11 +1,14 @@
 ---
 // Label is CSS-driven, so it is correct on first paint for both
 // an explicit choice and the system preference; no JS needed to render it.
+import { langOf, t } from '../i18n';
+
+const T = t(langOf(Astro.url));
 ---
 
-<button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme">
-  <span class="tt-light" aria-hidden="true">DARK</span>
-  <span class="tt-dark" aria-hidden="true">LIGHT</span>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label={T.themeLabel}>
+  <span class="tt-light" aria-hidden="true">{T.themeDark}</span>
+  <span class="tt-dark" aria-hidden="true">{T.themeLight}</span>
 </button>
 
 <style is:global>

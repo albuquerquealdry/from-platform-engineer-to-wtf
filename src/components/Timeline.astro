@@ -1,9 +1,13 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { formatDate, isoDate, pad, url } from '../lib/utils';
+import { formatDate, isoDate, pad } from '../lib/utils';
+import { categoryName, langOf, lurl, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
 
 interface Props {
-  entries: CollectionEntry<'migration'>[];
+  entries: (CollectionEntry<'migration'> & { slug: string; fallback?: boolean })[];
   /** Marks the last item as the current node. */
   showCurrent?: boolean;
 }
@@ -16,7 +20,7 @@ const lastIndex = entries.length - 1;
   entries.length === 0 && (
     <p class="timeline__empty">
       <span class="dot dot--pulse" aria-hidden="true" />
-      No entries yet. The migration has started; the writing hasn’t.
+      {T.emptyTimeline}
     </p>
   )
 }
@@ -30,14 +34,15 @@ const lastIndex = entries.length - 1;
           <span class="timeline__node" aria-hidden="true" />
           <span class="timeline__num">{pad(entry.data.number)}</span>
           <h3 class="timeline__title">
-            <a href={url(`/logs/${entry.id}`)}>{entry.data.title}</a>
+            <a href={lurl(`/logs/${entry.slug}`, lang)}>{entry.data.title}</a>
           </h3>
           <div class="timeline__meta">
-            <time datetime={isoDate(entry.data.date)}>{formatDate(entry.data.date)}</time>
+            <time datetime={isoDate(entry.data.date)}>{formatDate(entry.data.date, T.dateLocale)}</time>
             <span class="sep" aria-hidden="true">
               ·
             </span>
-            <span>{entry.data.category}</span>
+            <span>{categoryName(entry.data.category, lang)}</span>
+            {entry.fallback && <span class="lang-tag" title={T.untranslated}>{T.otherLangTag}</span>}
           </div>
           <p class="timeline__excerpt">{entry.data.description}</p>
           {entry.data.tags.length > 0 && (
@@ -52,4 +57,4 @@ const lastIndex = entries.length - 1;
     })
   }
 </ol>
-{showCurrent && entries.length > 0 && <p class="timeline__end">Current</p>}
+{showCurrent && entries.length > 0 && <p class="timeline__end">{T.current}</p>}

@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import Timeline from '../components/Timeline.astro';
+import { CATEGORIES } from '../config.mjs';
+import { migrationOf } from '../lib/content';
+import { slugifyCategory } from '../lib/utils';
+import { categoryName, langOf, lurl, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
+const entries = await migrationOf(lang);
+const used = new Set(entries.map((e) => e.data.category));
+const categories = CATEGORIES.filter((c) => used.has(c));
+---
+
+<Base title={T.logsTitle} description={T.logsDescription}>
+  <div class="page">
+    <div class="section-head">
+      <h2>{T.logsTitle}</h2>
+      <span class="aside">{T.logsAside(entries.length)}</span>
+    </div>
+
+    <p class="lede" style="margin-bottom:3.25rem">{T.logsLede}</p>
+
+    {
+      categories.length > 1 && (
+        <div class="tags" style="margin-bottom:3rem">
+          {categories.map((c) => (
+            <a class="tag" href={lurl(`/category/${slugifyCategory(c)}`, lang)}>
+              {categoryName(c, lang)}
+            </a>
+          ))}
+        </div>
+      )
+    }
+
+    <Timeline entries={entries} />
+  </div>
+</Base>

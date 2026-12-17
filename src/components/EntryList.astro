@@ -1,5 +1,8 @@
 ---
 import { formatDate, isoDate } from '../lib/utils';
+import { langOf, t } from '../i18n';
+
+const T = t(langOf(Astro.url));
 
 export interface Item {
   href: string;
@@ -7,6 +10,8 @@ export interface Item {
   date: Date;
   description: string;
   meta?: string[];
+  /** Shown in the other language (no translation yet). */
+  fallback?: boolean;
 }
 
 interface Props {
@@ -14,7 +19,7 @@ interface Props {
   empty?: string;
 }
 
-const { items, empty = 'Nothing here yet.' } = Astro.props;
+const { items, empty = T.nothingHere } = Astro.props;
 ---
 
 {
@@ -28,13 +33,14 @@ const { items, empty = 'Nothing here yet.' } = Astro.props;
             <a href={item.href}>{item.title}</a>
           </h3>
           <p class="entry__meta">
-            <time datetime={isoDate(item.date)}>{formatDate(item.date)}</time>
+            <time datetime={isoDate(item.date)}>{formatDate(item.date, T.dateLocale)}</time>
             {(item.meta ?? []).map((m) => (
               <>
                 <span aria-hidden="true"> · </span>
                 {m}
               </>
             ))}
+            {item.fallback && <span class="lang-tag" title={T.untranslated}>{T.otherLangTag}</span>}
           </p>
           <p class="entry__desc">{item.description}</p>
         </li>

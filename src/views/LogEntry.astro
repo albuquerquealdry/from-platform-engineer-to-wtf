@@ -1,0 +1,35 @@
+---
+import { render } from 'astro:content';
+import Article from '../layouts/Article.astro';
+import VoiceNote from '../components/VoiceNote.astro';
+import { pad, readingTime } from '../lib/utils';
+import { langOf, lurl, seriesMeta, t } from '../i18n';
+
+const { entry, prev, next, seriesSize, seriesIndex } = Astro.props;
+const lang = langOf(Astro.url);
+const T = t(lang);
+const { Content, headings } = await render(entry);
+const number = pad(entry.data.number);
+const seriesKey = entry.data.series;
+const meta = seriesMeta(seriesKey, lang);
+const stamp = meta ? T.seriesPart(meta.title, seriesIndex + 1, seriesSize) : T.logStamp(number);
+---
+
+<Article
+  title={entry.data.title}
+  description={entry.data.description}
+  date={entry.data.date}
+  category={entry.data.category}
+  tags={entry.data.tags}
+  headings={headings}
+  minutes={readingTime(entry.body)}
+  number={number}
+  stamp={stamp}
+  series={seriesKey && meta ? { href: lurl(`/series/${seriesKey}`, lang), title: meta.title } : null}
+  prev={prev ? { href: lurl(`/logs/${prev.slug}`, lang), title: prev.data.title } : null}
+  next={next ? { href: lurl(`/logs/${next.slug}`, lang), title: next.data.title } : null}
+  fallback={entry.fallback}
+>
+  {entry.data.audio && <VoiceNote src={entry.data.audio} duration={entry.data.audioDuration} caption={entry.data.audioCaption} />}
+  <Content />
+</Article>

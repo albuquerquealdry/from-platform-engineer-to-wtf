@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Timeline from '../components/Timeline.astro';
+import { langOf, seriesMeta, t } from '../i18n';
+
+const { seriesKey, entries } = Astro.props;
+const lang = langOf(Astro.url);
+const T = t(lang);
+const meta = seriesMeta(seriesKey, lang)!;
+---
+
+<Base title={meta.title} description={meta.description}>
+  <div class="page">
+    <div class="section-head">
+      <h2>{meta.title}</h2>
+      <span class="aside">{T.seriesAside(entries.length)}</span>
+    </div>
+    <p class="lede" style="margin-bottom:3.25rem">{meta.description}</p>
+    <Timeline entries={entries} />
+  </div>
+</Base>

@@ -1,5 +1,7 @@
 ---
-const steps = ['Learn', 'Build', 'Break', 'Debug', 'Understand', 'Document', 'Repeat'];
+import { langOf, t } from '../i18n';
+
+const steps = t(langOf(Astro.url)).learnSteps;
 ---
 
 <div class="loop">

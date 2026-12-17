@@ -1,0 +1,36 @@
+---
+/** Notes or Projects index. */
+import Base from '../layouts/Base.astro';
+import EntryList from '../components/EntryList.astro';
+import { entriesOf } from '../lib/content';
+import { categoryName, langOf, lurl, t } from '../i18n';
+
+const { kind } = Astro.props as { kind: 'notes' | 'projects' };
+const lang = langOf(Astro.url);
+const T = t(lang);
+const entries = (await entriesOf(kind, lang)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const items = entries.map((e) => ({
+  href: lurl(`/${kind}/${e.slug}`, lang),
+  title: e.data.title,
+  date: e.data.date,
+  description: e.data.description,
+  meta: kind === 'projects'
+    ? [(T.status[(e.data as any).status] ?? (e.data as any).status).toUpperCase(), categoryName(e.data.category, lang)]
+    : [categoryName(e.data.category, lang)],
+  fallback: e.fallback,
+}));
+const txt = kind === 'notes'
+  ? { title: T.notesTitle, description: T.notesDescription, aside: T.notesAside(entries.length), lede: T.notesLede, empty: T.notesEmpty }
+  : { title: T.projectsTitle, description: T.projectsDescription, aside: T.projectsAside(entries.length), lede: T.projectsLede, empty: T.projectsEmpty };
+---
+
+<Base title={txt.title} description={txt.description}>
+  <div class="page">
+    <div class="section-head">
+      <h2>{txt.title}</h2>
+      <span class="aside">{txt.aside}</span>
+    </div>
+    <p class="lede" style="margin-bottom:3rem">{txt.lede}</p>
+    <EntryList items={items} empty={txt.empty} />
+  </div>
+</Base>

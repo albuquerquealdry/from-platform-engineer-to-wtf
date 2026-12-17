@@ -1,0 +1,9 @@
+---
+import type { GetStaticPaths } from 'astro';
+import SimpleEntry from '../../../views/SimpleEntry.astro';
+import { notePaths } from '../../../lib/paths';
+
+export const getStaticPaths = (() => notePaths('pt')) satisfies GetStaticPaths;
+---
+
+<SimpleEntry entry={Astro.props.entry} kind="notes" />

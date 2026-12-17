@@ -1,0 +1,9 @@
+---
+import type { GetStaticPaths } from 'astro';
+import LogEntry from '../../../views/LogEntry.astro';
+import { logPaths } from '../../../lib/paths';
+
+export const getStaticPaths = (() => logPaths('pt')) satisfies GetStaticPaths;
+---
+
+<LogEntry {...Astro.props} />

@@ -1,5 +1,8 @@
 ---
 import { DEPTH } from '../config.mjs';
+import { langOf, t } from '../i18n';
+
+const T = t(langOf(Astro.url));
 
 const TOTAL = 10;
 ---
@@ -15,7 +18,7 @@ const TOTAL = 10;
             {'░'.repeat(TOTAL - row.filled)}
           </span>
           <span class="visually-hidden">
-            {row.filled} out of {TOTAL}
+            {T.outOf(row.filled, TOTAL)}
           </span>
         </div>
       </div>

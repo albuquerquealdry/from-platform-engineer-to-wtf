@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { url } from './utils';
+import { type Lang, lurl, pickLang } from '../i18n';
 
 export interface Normalized {
   href: string;
@@ -11,51 +11,40 @@ export interface Normalized {
   collection: 'migration' | 'projects' | 'notes';
   number?: number;
   body?: string;
+  fallback?: boolean;
 }
 
 const published = ({ data }: { data: { draft: boolean } }) => !data.draft;
 
-/** Every published entry across the three collections, newest first. */
-export async function allEntries(): Promise<Normalized[]> {
-  const [migration, projects, notes] = await Promise.all([
-    getCollection('migration', published),
-    getCollection('projects', published),
-    getCollection('notes', published),
-  ]);
+/** Published entries of one collection, one version per entry for `lang` (translation or the original). */
+export async function entriesOf<C extends 'migration' | 'projects' | 'notes'>(collection: C, lang: Lang) {
+  return pickLang(await getCollection(collection, published), lang);
+}
 
-  const items: Normalized[] = [
-    ...migration.map((e) => ({
-      href: url(`/logs/${e.id}`),
-      title: e.data.title,
-      date: e.data.date,
-      description: e.data.description,
-      category: e.data.category,
-      tags: e.data.tags,
-      collection: 'migration' as const,
-      number: e.data.number,
-      body: e.body,
-    })),
-    ...projects.map((e) => ({
-      href: url(`/projects/${e.id}`),
-      title: e.data.title,
-      date: e.data.date,
-      description: e.data.description,
-      category: e.data.category,
-      tags: e.data.tags,
-      collection: 'projects' as const,
-      body: e.body,
-    })),
-    ...notes.map((e) => ({
-      href: url(`/notes/${e.id}`),
-      title: e.data.title,
-      date: e.data.date,
-      description: e.data.description,
-      category: e.data.category,
-      tags: e.data.tags,
-      collection: 'notes' as const,
-      body: e.body,
-    })),
-  ];
+export async function migrationOf(lang: Lang) {
+  return (await entriesOf('migration', lang)).sort((a, b) => a.data.number - b.data.number);
+}
 
-  return items.sort((a, b) => b.date.getTime() - a.date.getTime());
+const ROUTE = { migration: 'logs', projects: 'projects', notes: 'notes' } as const;
+
+/** Every published entry across the three collections for `lang`, newest first. */
+export async function allEntries(lang: Lang = 'en'): Promise<Normalized[]> {
+  const out: Normalized[] = [];
+  for (const collection of ['migration', 'projects', 'notes'] as const) {
+    for (const e of await entriesOf(collection, lang)) {
+      out.push({
+        href: lurl(`/${ROUTE[collection]}/${e.slug}`, lang),
+        title: e.data.title,
+        date: e.data.date,
+        description: e.data.description,
+        category: e.data.category,
+        tags: e.data.tags,
+        collection,
+        number: 'number' in e.data ? (e.data.number as number) : undefined,
+        body: e.body,
+        fallback: e.fallback,
+      });
+    }
+  }
+  return out.sort((a, b) => b.date.getTime() - a.date.getTime());
 }

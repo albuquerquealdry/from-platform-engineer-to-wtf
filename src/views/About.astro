@@ -1,0 +1,186 @@
+---
+import Base from '../layouts/Base.astro';
+import { langOf, t } from '../i18n';
+import StatusSpec from '../components/StatusSpec.astro';
+import LearnLoop from '../components/LearnLoop.astro';
+import Leleu from '../components/Leleu.astro';
+import { SITE } from '../config.mjs';
+
+const lang = langOf(Astro.url);
+const T = t(lang);
+const ladder = `Platform Engineering
+        ↓
+      MLOps
+        ↓
+       ML
+        ↓
+       AI
+        ↓
+       WTF`;
+---
+
+<Base
+  title={lang === 'pt' ? 'Sobre o engenheiro' : 'About the Engineer'}
+  description={lang === 'pt' ? 'Por que um Platform Engineer decidiu aprender MLOps e IA em público, e para que serve este diário.' : 'Why a Platform Engineer decided to learn MLOps and AI in public, and what this journal is for.'}
+>
+  <div class="page">
+    <header class="article-head">
+      <h1 class="article-head__title">{lang === 'pt' ? 'Sobre o engenheiro' : 'About the Engineer'}</h1>
+      <p class="article-head__stamp">{lang === 'pt' ? 'Por que estou fazendo isso' : 'Why I’m doing this'}</p>
+    </header>
+
+    <div class="article-layout">
+      <div class="prose">
+        {lang === 'en' ? (<Fragment>
+        <p>
+          I’m {SITE.author}, a Platform Engineer / SRE. I’ve spent my career on the boring, load-bearing
+          side of software: distributed systems, cloud, Kubernetes, CI/CD, observability, incident
+          response, and the long tail of infrastructure that only becomes visible when it fails.
+        </p>
+
+        <p>
+          I’m good at making systems <em>run</em>. I know how to make something reliable, observable
+          and recoverable at 3am. What I don’t know (not really, not beyond the vocabulary) is how
+          to make a system <em>think</em>.
+        </p>
+
+        <blockquote>
+          <p>I know infrastructure. I don’t know ML. Let’s see what happens.</p>
+        </blockquote>
+
+        <h2>What I’m moving into</h2>
+
+        <p>Deliberately, and in public:</p>
+
+        <ul>
+          <li>Machine learning fundamentals: enough to stop nodding politely</li>
+          <li>MLOps: pipelines, registries, reproducibility, drift</li>
+          <li>LLMs, retrieval, evaluation</li>
+          <li>Agents, and where they actually earn their complexity</li>
+          <li>Model serving and inference infrastructure</li>
+          <li>AI infrastructure: GPUs, schedulers, cost, latency</li>
+        </ul>
+
+        <p>
+          Some of that is closer to my current job than it looks. A model registry is an artifact
+          repository with opinions. A feature store is a cache with a consistency problem. A training
+          run is a batch job that lies about its resource usage.
+        </p>
+
+        <p>
+          And some of it is genuinely new to me, which is the whole point of writing it down.
+        </p>
+
+        <h2>What this site is</h2>
+
+        <p>
+          An engineering journal. Not a tutorial series, not a course, not advice. Each entry is a
+          log of something I tried, what I expected, what actually happened, and what I understood
+          afterwards, including the entries where the answer is “I still don’t know”.
+        </p>
+
+        <p>
+          If you read it in order, you should be able to watch me get less wrong over time. That’s
+          the only metric this site has.
+        </p>
+
+        <h2>What this site is not</h2>
+
+        <p>
+          I’m not an AI expert. I’m not going to tell you which framework to adopt, predict what
+          happens to your job, or explain transformers with an analogy involving a restaurant. There
+          are enough people doing that.
+        </p>
+
+        <h2>The route</h2>
+
+        <pre>{ladder}</pre>
+
+        <p>
+          The last step isn’t a joke about giving up. It’s the honest label for the part of the map
+          I haven’t drawn yet, and, so far, the part where most of the learning happens.
+        </p>
+        </Fragment>) : (<Fragment>
+        <p>
+          Sou {SITE.author}, Platform Engineer / SRE. Passei a carreira no lado chato e estrutural do
+          software: sistemas distribuídos, cloud, Kubernetes, CI/CD, observabilidade, resposta a
+          incidentes e aquela cauda longa de infraestrutura que só aparece quando quebra.
+        </p>
+
+        <p>
+          Sou bom em fazer sistemas <em>rodarem</em>. Sei deixar algo confiável, observável e
+          recuperável às 3 da manhã. O que eu não sei (de verdade, além do vocabulário) é fazer um
+          sistema <em>pensar</em>.
+        </p>
+
+        <blockquote>
+          <p>Eu sei infraestrutura. Não sei ML. Vamos ver no que dá.</p>
+        </blockquote>
+
+        <h2>Para onde estou indo</h2>
+
+        <p>De propósito, e em público:</p>
+
+        <ul>
+          <li>Fundamentos de machine learning: o suficiente para parar de concordar por educação</li>
+          <li>MLOps: pipelines, registries, reprodutibilidade, drift</li>
+          <li>LLMs, retrieval, avaliação</li>
+          <li>Agentes, e onde eles realmente justificam a complexidade</li>
+          <li>Serving de modelos e infraestrutura de inferência</li>
+          <li>Infraestrutura de IA: GPUs, schedulers, custo, latência</li>
+        </ul>
+
+        <p>
+          Parte disso está mais perto do meu trabalho atual do que parece. Um model registry é um
+          repositório de artefatos com opinião. Uma feature store é um cache com problema de
+          consistência. Um treino é um batch job que mente sobre o quanto de recurso usa.
+        </p>
+
+        <p>
+          E parte é realmente nova para mim, que é justamente o motivo de escrever.
+        </p>
+
+        <h2>O que este site é</h2>
+
+        <p>
+          Um diário de engenharia. Não é série de tutoriais, nem curso, nem conselho. Cada entrada é o
+          registro de algo que eu tentei, o que eu esperava, o que aconteceu de verdade e o que entendi
+          depois, inclusive as entradas em que a resposta é “ainda não sei”.
+        </p>
+
+        <p>
+          Lendo em ordem, dá para me ver errando cada vez menos. É a única métrica que este site tem.
+        </p>
+
+        <h2>O que este site não é</h2>
+
+        <p>
+          Não sou especialista em IA. Não vou dizer qual framework adotar, prever o que acontece com o
+          seu emprego nem explicar transformers com uma analogia de restaurante. Já tem gente demais
+          fazendo isso.
+        </p>
+
+        <h2>A rota</h2>
+
+        <pre>{ladder}</pre>
+
+        <p>
+          O último degrau não é piada sobre desistir. É o rótulo honesto para a parte do mapa que eu
+          ainda não desenhei e, até agora, a parte onde mais se aprende.
+        </p>
+        </Fragment>)}
+      </div>
+
+      <aside class="toc" aria-label="Status">
+        <p class="toc__title">Status</p>
+        <StatusSpec compact />
+        <p class="toc__title" style="margin-top:2.5rem">{T.howILearn}</p>
+        <LearnLoop />
+        <Leleu width="11rem" class="about__leleu" />
+        <p class="mono-label" style="margin-top:0.75rem">
+          {lang === 'pt' ? 'Leleu: em metamorfose permanente, regenera o que quebra. O mascote se escolheu sozinho.' : 'Leleu: permanently mid-metamorphosis, regrows what he breaks. The mascot picked itself.'}
+        </p>
+      </aside>
+    </div>
+  </div>
+</Base>
