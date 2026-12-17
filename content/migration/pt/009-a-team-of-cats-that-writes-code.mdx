@@ -26,6 +26,8 @@ Os agentes são gatos. Cada um tem nome, especialidade, personalidade e um desen
 planeja, o Biscoito faz back end, a Pipoca faz front end, o Novelo escreve a documentação. Parece
 detalhe cosmético, e acabou importando. Já chego lá.
 
+![O time hoje: o Mapa lidera e planeja; o Biscoito, o Novelo e a Pipoca executam os cards. Cada um é um arquivo no repo: modelo, especialidade, personalidade, memória e aparência](/log-009-the-cats.png)
+
 O uso que eu tinha em mente era simples. Eu delego uma tarefa, uma feature ou uma coisa nova. Os
 gatos desenvolvem num fluxo agêntico seguro. O resultado sai bom. Eu aprovo.
 
@@ -91,6 +93,8 @@ Duas telas. Em **Gatos** eu crio e configuro um agente: papel (líder ou time), 
 personalidade, modelo, memória e aparência. Em **Projetos** eu começo uma conversa com um líder, e
 o projeto vai se montando do lado direito da tela enquanto ele fala.
 
+![Configurando o Biscoito: papel, especialidade, modelo, o que ele faz numa frase, personalidade e aparência. A personalidade não é enfeite: ela entra em todo prompt que ele recebe, inclusive no que vai para o OpenHands](/log-009-cat-editor.png)
+
 O líder passa por cinco etapas: ideia, segmentos, time, cards, pronto. Ele não escreve o plano em
 texto corrido. Ele chama ferramentas (`salvar_segmento`, `salvar_card`, `marcar_pronto`...) que
 mudam um arquivo JSON, e **as ferramentas validam tudo**:
@@ -114,6 +118,58 @@ cards com as dependências certas, US$ 0,006. Ela também mostrou três bugs em 
 Os três foram corrigidos no prompt e no contrato das ferramentas, e os três seriam invisíveis
 numa suíte de testes.
 
+![A tela do projeto: a conversa com o Mapa à esquerda, as etapas no topo, e o plano se montando à direita enquanto ele fala](/log-009-planning.jpg)
+
+![O plano de perto: a ideia, os segmentos com o gato dono de cada um, e os cards na ordem das dependências. O C1 está feito, o C2 espera a minha revisão, o C3 está rodando](/log-009-plan-and-cards.png)
+
+### O que é o OpenHands, e por que é ele quem digita
+
+O [OpenHands](https://github.com/All-Hands-AI/OpenHands) (antigo OpenDevin) é um agente de
+programação open source. Tirando a interface, ele é um laço:
+
+1. O modelo recebe a tarefa e uma lista curta de ferramentas: um **terminal**, um **editor de
+   arquivos**, um rascunho para **pensar** e **finish** (terminar).
+2. A cada turno, o modelo escolhe uma ação ("roda `pytest -q`", "cria `static/index.html` com
+   este conteúdo").
+3. O runtime executa a ação no ambiente e devolve uma **observação**: a saída e o código de saída
+   do comando, ou o arquivo como ficou.
+4. Repete até o modelo chamar `finish` com uma mensagem.
+
+<Mermaid
+  caption="O laço do OpenHands do jeito que eu uso: o modelo só decide, o container só executa, e cada passo vira um evento JSON que a plataforma lê."
+  chart={`
+flowchart TD
+  T[Card como tarefa] --> LLM[Modelo pelo gateway LiteLLM]
+  LLM -->|ação: terminal, editor, pensar| C[Container com o repo do projeto]
+  C -->|observação: saída, código de saída, arquivo| LLM
+  LLM -->|finish + mensagem| F[Plataforma commita na branch card/N]
+  C -.->|um evento JSON por passo| UI[O computador do gato na tela]
+`}
+/>
+
+Tudo o que ele faz é um **evento** (`ActionEvent`, `ObservationEvent`, `MessageEvent`, eventos de
+erro), e a CLI no modo sem interface (`openhands --headless --json -t "<tarefa>"`) imprime cada
+evento como uma linha JSON. Esse detalhe é o que torna possível toda a tela mais abaixo. Ele também
+lê sozinho o `AGENTS.md` do repo e puxa pequenas "skills" por palavra-chave (numa execução ele ativou
+sozinho uma skill de `uv`).
+
+Não escrevi o meu próprio laço de programação porque este já resolve as partes difíceis e chatas:
+um shell de verdade, editar arquivo sem estragar, se recuperar dos próprios erros. O meu trabalho é
+tudo em volta:
+
+- **O modelo.** Ele não depende de provedor. Eu aponto para o gateway (`LLM_MODEL=openai/gemini-flash`,
+  base URL `http://litellm:4000/v1`) com a chave virtual do próprio gato, então cada gato tem o seu
+  orçamento diário e toda chamada aparece no relatório de custo.
+- **A tarefa.** Eu escrevo o prompt: a personalidade e as instruções do gato, o resumo do projeto,
+  o card, os critérios de aceite, o que os cards anteriores entregaram e algumas regras (fique no
+  repo, escreva testes, não faça `git commit`, termine dizendo o que fez e como testar).
+- **A leitura.** A plataforma lê o fluxo de eventos: o `summary` de cada ação vira uma linha na
+  tela, as observações do terminal viram saída, as edições viram código, o `reasoning_content`
+  vira o pensamento em itálico, a mensagem do `finish` vira "o que o gato disse", e os eventos de
+  erro viram motivos em português (um 429 vira "o provedor do modelo recusou por limite de uso").
+
+O custo de usar: uns 45 segundos para ligar a cada vez, e dezenas de chamadas de modelo por card.
+
 ### Fatia 2: os gatos escrevem o código
 
 Com o projeto pronto, eu aperto **Executar** e um card roda:
@@ -131,8 +187,8 @@ Com o projeto pronto, eu aperto **Executar** e um card roda:
 O primeiro card levou 3 minutos e US$ 0,10: um app FastAPI com SQLite, três testes passando,
 `requirements.txt` e README.
 
-Aí veio a tela que eu não sabia que precisava: **o computador do gato.** O OpenHands emite um
-evento JSON por passo, então a página do card agora mostra um terminal ao vivo com:
+Aí veio a tela que eu não sabia que precisava: **o computador do gato.** Como o OpenHands emite
+um evento JSON por passo, a página do card agora mostra um terminal ao vivo com:
 
 - os comandos que ele roda e a saída de cada um;
 - os arquivos que ele escreve, com o código;
@@ -140,6 +196,26 @@ evento JSON por passo, então a página do card agora mostra um terminal ao vivo
 
 Assistindo à primeira execução, vi o `pytest` falhar quatro vezes (saída 127, depois 2, depois 2
 de novo) até ele criar um virtualenv e acertar.
+
+Esta é a Pipoca no C3, a tela de contatos, ao vivo. O primeiro `pytest` dela falha (saída 127, sem
+pytest no path), ela tenta de novo pelo virtualenv e os testes passam, e aí ela planeja a tela. Repara
+no pensamento em itálico: *"To align with Pipoca's persona, the interface needs to be meticulous
+with visual details, simple, mobile-friendly."* É a personalidade dela no editor de gatos,
+aparecendo dentro do raciocínio do OpenHands.
+
+![O computador da Pipoca, ao vivo: 1:57 no card C3. Um pytest que falhou marcado com "saiu 127", a nova tentativa com o virtualenv, e o plano dela para a tela, com a persona aparecendo no pensamento](/log-009-cat-computer-live.png)
+
+![A mesma execução, revista depois de terminar: o passo em que ela criou o static/index.html, com o pensamento e o código que escreveu](/log-009-cat-computer-code.png)
+
+Quando um card termina, ele vai para revisão. Eu vejo o que o gato diz que fez, os arquivos, o
+custo e o diff, e a decisão é minha.
+
+![Revisando o C2 do Biscoito: o que ele diz que fez, os dois arquivos que mudou, US$ 0,05, e o diff com o novo modelo de atualização. Aprovar faz o merge da branch; pedir ajuste roda de novo com a minha observação](/log-009-review-diff.png)
+
+O C3 levou cinco minutos e meio e US$ 0,19. Isto é o que a Pipoca entregou, rodando a partir da
+branch dela:
+
+![A tela de contatos que a Pipoca construiu no C3, falando com a API que o Biscoito fez no C1: formulário, busca ao vivo e a lista. O rodapé diz "Feito com 🐾 por Pipoca"](/log-009-pipoca-app.png)
 
 <Callout type="learned">
   Ver o agente trabalhando fez mais pela minha confiança do que qualquer teste que eu escrevi para

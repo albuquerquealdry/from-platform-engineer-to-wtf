@@ -26,6 +26,8 @@ The agents are cats. Each one has a name, a specialty, a personality and a drawi
 Biscoito does back end, Pipoca does front end, Novelo writes docs. That detail looks cosmetic and
 turned out to matter, but I'll get there.
 
+![The team today: Mapa leads and plans; Biscoito, Novelo and Pipoca execute cards. Each one is a file in the repo: model, specialty, personality, memory and look](/log-009-the-cats.png)
+
 The use I had in mind was simple. I delegate a task, a feature or a whole new thing. The cats
 develop it in a safe, agentic flow. The result is good. I approve.
 
@@ -90,6 +92,8 @@ Two screens. In **Cats** I create and configure an agent: role (leader or team),
 personality, model, memory and look. In **Projects** I start a conversation with a leader, and
 the project builds itself on the right side of the screen while it talks.
 
+![Configuring Biscoito: role, specialty, model, a one-line job description, a personality, and his look. The personality is not decoration: it goes into every prompt he gets, including the one OpenHands receives](/log-009-cat-editor.png)
+
 The leader walks through five stages: idea, segments, team, cards, ready. It doesn't write the
 plan as prose. It calls tools (`save_segment`, `save_card`, `mark_ready`...) that change a JSON
 file, and **the tools validate everything**:
@@ -113,6 +117,58 @@ right dependencies, US$ 0.006. It also showed three bugs in ten minutes:
 All three were fixed in the prompt and in the tool contract, and all three would have been
 invisible in a test suite.
 
+![The project screen: the conversation with Mapa on the left, the stepper on top, and the plan building itself on the right while he talks](/log-009-planning.jpg)
+
+![The plan up close: idea, segments with the cat that owns each one, and cards in dependency order. C1 is done, C2 waits for my review, C3 is running](/log-009-plan-and-cards.png)
+
+### What OpenHands is, and why it does the typing
+
+[OpenHands](https://github.com/All-Hands-AI/OpenHands) (formerly OpenDevin) is an open-source
+coding agent. Strip away the UI and it is a loop:
+
+1. The model gets the task and a short list of tools: a **terminal**, a **file editor**, a
+   **think** scratchpad and **finish**.
+2. Each turn, the model picks one action ("run `pytest -q`", "create `static/index.html` with
+   this content").
+3. The runtime executes it in the environment and returns an **observation**: the command's
+   output and exit code, or the file as it is now.
+4. Repeat until the model calls `finish` with a message.
+
+<Mermaid
+  caption="The OpenHands loop as I use it: the model only decides, the container only executes, and every step becomes a JSON event the platform reads."
+  chart={`
+flowchart TD
+  T[Card as a task] --> LLM[Model via LiteLLM gateway]
+  LLM -->|action: terminal, file editor, think| C[Container with the project repo]
+  C -->|observation: output, exit code, file| LLM
+  LLM -->|finish + message| F[Platform commits on branch card/N]
+  C -.->|one JSON event per step| UI[The cat's computer on screen]
+`}
+/>
+
+Everything it does is an **event** (`ActionEvent`, `ObservationEvent`, `MessageEvent`, error
+events), and the CLI in headless mode (`openhands --headless --json -t "<task>"`) prints each event
+as a JSON line. That one detail is what makes the whole screen below possible. It also reads the
+repo's `AGENTS.md` by itself, and it pulls small "skills" by keyword (in one run it activated a
+`uv` skill on its own).
+
+I didn't write my own coding loop because this one already handles the hard, boring parts: a real
+shell, editing files without mangling them, recovering from its own errors. My job is everything
+around it:
+
+- **The model.** It's model-agnostic. I point it at the gateway (`LLM_MODEL=openai/gemini-flash`,
+  base URL `http://litellm:4000/v1`) with the cat's own virtual key, so each cat has its own
+  daily budget and every call shows up in the cost report.
+- **The task.** I write the prompt: the cat's personality and instructions, the project summary,
+  the card, its acceptance criteria, what previous cards delivered and a few rules (stay in the
+  repo, write tests, don't `git commit`, finish with what you did and how to test it).
+- **The reading.** The platform parses the event stream: each action's `summary` becomes a line
+  on screen, terminal observations become output, file edits become code, `reasoning_content`
+  becomes the thought in italics, the `finish` message becomes "what the cat said", and error
+  events become plain-language reasons (a 429 becomes "the model provider hit a usage limit").
+
+The cost of using it: about 45 seconds to start each time, and dozens of model calls per card.
+
 ### Slice 2: the cats write the code
 
 With a project marked ready, I press **Execute** and one card runs:
@@ -131,8 +187,8 @@ With a project marked ready, I press **Execute** and one card runs:
 The first card took 3 minutes and US$ 0.10: a FastAPI app with SQLite, three tests passing,
 `requirements.txt` and a README.
 
-Then came the screen I didn't know I needed: **the cat's computer.** OpenHands emits one JSON
-event per step, so the card page now shows a live terminal with:
+Then came the screen I didn't know I needed: **the cat's computer.** Because OpenHands emits one
+JSON event per step, the card page now shows a live terminal with:
 
 - the commands it runs and their output;
 - the files it writes, with the code;
@@ -140,6 +196,25 @@ event per step, so the card page now shows a live terminal with:
 
 Watching that first run, I saw `pytest` fail four times (exit 127, then 2, then 2 again) until
 it created a virtualenv and got it right.
+
+Here is Pipoca on C3, the contacts page, live. Her first `pytest` fails (exit 127, no pytest on
+the path), she retries through the virtualenv and the tests pass, and then she plans the screen. Read
+the italic thought: *"To align with Pipoca's persona, the interface needs to be meticulous with
+visual details, simple, mobile-friendly."* That's her personality from the cat editor,
+showing up inside OpenHands' reasoning.
+
+![Pipoca's computer, live: 1:57 into card C3. A failed pytest marked "saiu 127", the retry with the virtualenv, then her plan for the page, with the persona showing up in the thought](/log-009-cat-computer-live.png)
+
+![Same run, replayed after it finished: the step where she created static/index.html, with her thought and the code she wrote](/log-009-cat-computer-code.png)
+
+When a card finishes it goes to review. I see what the cat says it did, the files, the cost, and
+the diff, and the decision is mine.
+
+![Reviewing Biscoito's C2: what he says he did, the two files he changed, US$ 0.05, and the diff with the new update model. Approve merges the branch; request changes runs it again with my note](/log-009-review-diff.png)
+
+C3 took five and a half minutes and US$ 0.19. This is what Pipoca shipped, running from her branch:
+
+![The contacts page Pipoca built on C3, talking to the API Biscoito built on C1: form, live search and the list. The footer says "Feito com 🐾 por Pipoca"](/log-009-pipoca-app.png)
 
 <Callout type="learned">
   Watching the agent work did more for my trust than any test I had written for it. When I
