@@ -11,16 +11,11 @@ tags:
   - Langfuse
   - Platform Engineering
   - Build Log
-draft: true
+draft: false
 ---
 
 import Callout from '../../src/components/Callout.astro';
 import Mermaid from '../../src/components/Mermaid.astro';
-
-{/*
-  Rascunho vivo da Leva 1. Vai acumulando conforme construímos; draft: false
-  quando a leva fechar.
-*/}
 
 Part 1 ended with a working foundation and a promise: wave 1 would pull the agent's
 execution state out of process memory, and the agent's definition out of the code.
@@ -108,5 +103,6 @@ version, for free. Wave 2's panel is already getting its data.
 ## Still open in wave 1
 
 Specialized context per phase (stop sending the whole conversation to every call) and
-the policy engine for the publish milestone. This entry stays a draft until the wave
-closes, being built as I write, still.
+the policy engine for the publish milestone. With the agent's definition out of the
+code, the next step was moving its *execution* out too: a dedicated worker and a small
+crew of agents. That's part 3.
