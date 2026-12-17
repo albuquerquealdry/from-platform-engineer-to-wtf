@@ -1,0 +1,191 @@
+---
+title: "Um time de gatos que programa, parte 1: a versão que eu joguei fora"
+date: "2026-12-17"
+number: 9
+series: "leona-agent"
+category: "AI"
+description: "Parte 1 do build log de um projeto pessoal: agentes de IA desenhados como gatos, rodando num Mac mini. Num dia eu construí uma plataforma com oito fases, 215 testes e nenhum motivo para usar. Aqui estão a arquitetura, o caminho errado e o recomeço que finalmente entregou um card."
+tags:
+  - Agents
+  - OpenHands
+  - LLM
+  - Side Project
+  - Build Log
+draft: true
+---
+
+import Callout from '../../../src/components/Callout.astro';
+import Mermaid from '../../../src/components/Mermaid.astro';
+
+A série do trabalho aqui no site é sobre um AI app builder dentro da plataforma de uma empresa,
+com time, cluster e usuários de verdade. Esta é o oposto: um projeto pessoal num Mac mini, só eu,
+e uma pergunta que eu queria responder com as próprias mãos. **O que é preciso para um time de
+agentes de IA construir software em que eu realmente confie?**
+
+Os agentes são gatos. Cada um tem nome, especialidade, personalidade e um desenho: o Mapa
+planeja, o Biscoito faz back end, a Pipoca faz front end, o Novelo escreve a documentação. Parece
+detalhe cosmético, e acabou importando. Já chego lá.
+
+O uso que eu tinha em mente era simples. Eu delego uma tarefa, uma feature ou uma coisa nova. Os
+gatos desenvolvem num fluxo agêntico seguro. O resultado sai bom. Eu aprovo.
+
+## O jeito errado
+
+Comecei por onde um platform engineer começa: a plataforma. No primeiro dia, num único dia,
+construí oito "fases":
+
+1. **Um gateway.** LiteLLM na frente de toda chamada de modelo, com chave virtual e orçamento
+   diário por agente, fallback entre modelos e custo por chamada. Langfuse para o rastreio.
+2. **Uma fila de jobs.** SQLite, um worker e um git worktree isolado por execução.
+3. **Fluxos.** Grafos em YAML (planner, coder, tester, reviewer), e um editor visual para mudar
+   tudo sem encostar no YAML.
+4. **Um gerente.** Um orquestrador hierárquico com quadro de tarefas: ele cria as tarefas, o time
+   executa, ele revisa e devolve o trabalho.
+5. **Ferramentas e permissões.** Um cofre de credenciais fora do repo, permissões por agente
+   (permitir / perguntar / negar), fila de aprovação e auditoria.
+6. **Diretrizes.** Uma definição de pronto checável, cobrada por um passo "Guardião" que devolvia
+   o trabalho quando faltavam testes, README ou changelog.
+7. **Harnesses.** OpenHands rodando sem interface num container trancado.
+8. **O Escritório.** Uma interface onde cada job era uma sala, os gatos sentavam ao redor de uma
+   mesa, a reunião aparecia ao vivo e a entrega mostrava o app num iframe.
+
+Cada peça funcionava. Eram 215 testes passando. Aí eu olhei para aquilo como a pessoa que deveria
+usar, e falei em voz alta:
+
+<Callout type="broke">
+  "Eu não sinto conexão com nada disso. Parece uma parada que não funciona." Tudo funcionava
+  isolado, e nada funcionava como produto. Eu tinha construído a plataforma antes de ter um único
+  caminho de "eu quero X" até "aqui está X" que fizesse sentido. Não havia uma fatia vertical, só
+  camadas.
+</Callout>
+
+Os bugs no caminho foram reais e valem o registro, porque cada um custou uma tarde:
+
+- **`uv run` segurando uma trava.** Serviços de longa duração iniciados com `uv run` seguram a
+  trava do cache do uv, e qualquer outro comando `uv` fica pendurado. Os serviços agora rodam
+  pelo binário do venv.
+- **Vinte minutos travado em silêncio.** O cliente da OpenAI vem com timeout de 600 s e 3
+  tentativas internas. Uma chamada presa no gateway congelou uma execução por 20 minutos. Agora é
+  uma tentativa com teto, e quem repete é o meu código, com espera, só em erro passageiro.
+- **O Mac dormiu.** As execuções congelavam de madrugada. O `caffeinate -i` resolveu.
+- **A cota grátis acabou.** O OpenHands faz dezenas de chamadas por tarefa. A cota grátis do
+  Gemini (500 requisições por dia por modelo) acabou antes do almoço.
+- **Uma falha falsa.** Eu marcava a execução como falha quando a saída tinha `Traceback`. Só que
+  o agente roda `pip` e `pytest`, vê tracebacks e se recupera. O padrão errado era meu, não do
+  agente.
+- **Fora da raia.** O gato do back end editou o README, que estava fora da pasta dele, e a minha
+  trava desfez a mudança. A trava estava certa; o desenho estava errado, porque ninguém era dono
+  do README. Foi assim que o Novelo foi contratado.
+
+## Recomeçando
+
+Marquei tudo com a tag `v0-escritorio` e apaguei da `main`. Foram 10.885 linhas. Fiquei só com o
+gateway, porque ele era chato e correto.
+
+A regra nova: **uma fatia fina de cada vez, de ponta a ponta, usada por mim antes de a próxima
+começar.**
+
+### Fatia 1: um líder que planeja comigo
+
+Duas telas. Em **Gatos** eu crio e configuro um agente: papel (líder ou time), especialidade,
+personalidade, modelo, memória e aparência. Em **Projetos** eu começo uma conversa com um líder, e
+o projeto vai se montando do lado direito da tela enquanto ele fala.
+
+O líder passa por cinco etapas: ideia, segmentos, time, cards, pronto. Ele não escreve o plano em
+texto corrido. Ele chama ferramentas (`salvar_segmento`, `salvar_card`, `marcar_pronto`...) que
+mudam um arquivo JSON, e **as ferramentas validam tudo**:
+
+- O responsável de um card precisa existir no time.
+- Uma dependência precisa existir e não pode formar ciclo.
+- "Pronto" só passa quando todo segmento tem cards e todo card tem responsável e critério de
+  aceite.
+
+Quando uma ferramenta recusa, o erro volta para o modelo e ele se corrige.
+
+Primeira conversa de verdade: um app de agenda de contatos, duas mensagens, três segmentos, cinco
+cards com as dependências certas, US$ 0,006. Ela também mostrou três bugs em dez minutos:
+
+- **Sem nome.** O líder nunca deu nome ao projeto.
+- **IDs inventados.** Ele criou cards com IDs que ele mesmo escolheu (`C1`, `C2`), na mesma
+  leva das dependências que apontavam para eles. O meu código recusou os IDs, e as dependências
+  sumiram sem aviso.
+- **Cards grandes demais.** Ele fez um card por segmento, que é uma feature inteira, não um card.
+
+Os três foram corrigidos no prompt e no contrato das ferramentas, e os três seriam invisíveis
+numa suíte de testes.
+
+### Fatia 2: os gatos escrevem o código
+
+Com o projeto pronto, eu aperto **Executar** e um card roda:
+
+- **Onde.** O projeto ganha um repositório git próprio, fora da plataforma. O card roda numa
+  branch, `card/C1`.
+- **O que ele recebe.** O OpenHands do gato responsável recebe a personalidade dele, o resumo do
+  projeto, o card, os critérios de aceite e o que os cards anteriores entregaram.
+- **Isolamento.** Ele roda num container numa rede Docker interna, que só alcança o gateway e um
+  proxy de saída que libera npm, PyPI e GitHub. Não tem capabilities do Linux nem root. A chave
+  do agente entra pelo *nome* da variável de ambiente, então nunca aparece no `ps`.
+- **Revisão.** Quando ele termina, a plataforma faz o commit e eu reviso o diff. Aprovar é fazer
+  merge na `main`. "Pedir ajuste" joga a branch fora e roda de novo com a minha observação.
+
+O primeiro card levou 3 minutos e US$ 0,10: um app FastAPI com SQLite, três testes passando,
+`requirements.txt` e README.
+
+Aí veio a tela que eu não sabia que precisava: **o computador do gato.** O OpenHands emite um
+evento JSON por passo, então a página do card agora mostra um terminal ao vivo com:
+
+- os comandos que ele roda e a saída de cada um;
+- os arquivos que ele escreve, com o código;
+- o que ele pensou antes de cada passo.
+
+Assistindo à primeira execução, vi o `pytest` falhar quatro vezes (saída 127, depois 2, depois 2
+de novo) até ele criar um virtualenv e acertar.
+
+<Callout type="learned">
+  Ver o agente trabalhando fez mais pela minha confiança do que qualquer teste que eu escrevi para
+  ele. Quando vi os quatro `pytest` falhando eu não me preocupei, porque dava para ver ele se
+  recuperar. Na v0, a mesma execução teria sido um check verde ou um X vermelho.
+</Callout>
+
+## A arquitetura hoje
+
+<Mermaid
+  caption="Duas fatias: planejar, depois executar. Toda chamada de modelo passa pelo gateway."
+  chart={`
+flowchart TD
+  Eu([Eu]) -->|chat| L[Gato líder]
+  L -->|ferramentas que validam| P[(Plano: segmentos e cards)]
+  P -->|pronto| X[Execução: um card por vez]
+  X --> O[OpenHands num container isolado]
+  O -->|código na branch card/N| R[(Repo do projeto)]
+  R -->|diff e passos ao vivo| Eu
+  Eu -->|aprovar = merge| R
+  L --> G[Gateway LiteLLM]
+  O --> G
+  G --> M[Gemini]
+`}
+/>
+
+São cerca de 2.500 linhas, contra 6.200 antes, com 11 módulos em vez de 29, e o sistema faz mais
+do que eu realmente queria.
+
+## O que aprendi
+
+- **Construa uma fatia vertical primeiro, mesmo que feia.** Infraestrutura sem um caminho de uso
+  é só estoque. O gateway sobreviveu à reescrita porque era a única parte de que todo caminho
+  precisava.
+- **Coloque a validação nas ferramentas, não no prompt.** "Nunca invente membros do time" no
+  prompt é sugestão. Uma ferramenta que recusa um responsável desconhecido é regra, e o modelo
+  aprende com a recusa no mesmo turno.
+- **Não deixe dois escritores no mesmo arquivo.** O plano e o estado da execução vivem em arquivos
+  separados, então o líder continua conversando enquanto um card roda. Mesmo assim alguém precisou
+  colocar os dois na mesma pasta: a lista de projetos quebrou na primeira vez que um card rodou,
+  porque um glob de `*.json` pegou o arquivo da execução.
+- **Os gatos não eram enfeite.** Um nome e um rosto para cada agente deixaram as telas legíveis
+  ("o Biscoito está no C2") de um jeito que `agent-back-1` nunca deixou.
+
+## O que vem agora
+
+A execução card a card funciona, com a minha aprovação no meio. Agora vêm: rodar o projeto
+inteiro com menos cliques, decidir o que é "pronto" para cada card sem eu ler todos os diffs, e
+um segundo provedor de modelo, porque a cota grátis não sobrevive a um projeto de verdade.

@@ -1,0 +1,191 @@
+---
+title: "A Team of Cats That Writes Code, Part 1: The Version I Threw Away"
+date: "2026-12-17"
+number: 9
+series: "leona-agent"
+category: "AI"
+description: "Part 1 of a side-project build log: AI agents drawn as cats, running on a Mac mini. In one day I built a platform with eight phases, 215 tests and no reason to use it. This is the architecture, the wrong turn, and the rebuild that finally shipped a card."
+tags:
+  - Agents
+  - OpenHands
+  - LLM
+  - Side Project
+  - Build Log
+draft: true
+---
+
+import Callout from '../../src/components/Callout.astro';
+import Mermaid from '../../src/components/Mermaid.astro';
+
+The work series on this site is about an AI app builder inside a company platform, with a
+team, a cluster and real users. This one is the opposite: a side project on a Mac mini, just
+me, and a question I wanted to answer with my own hands. **What does it take for a team of AI
+agents to build software I would actually trust?**
+
+The agents are cats. Each one has a name, a specialty, a personality and a drawing: Mapa plans,
+Biscoito does back end, Pipoca does front end, Novelo writes docs. That detail looks cosmetic and
+turned out to matter, but I'll get there.
+
+The use I had in mind was simple. I delegate a task, a feature or a whole new thing. The cats
+develop it in a safe, agentic flow. The result is good. I approve.
+
+## The bad way
+
+I started where a platform engineer starts: the platform. On day one, in a single day, I built
+eight "phases":
+
+1. **A gateway.** LiteLLM in front of every model call, with a virtual key and a daily budget
+   per agent, fallbacks between models and costs per call. Langfuse for tracing.
+2. **A job queue.** SQLite, a worker, an isolated git worktree per run.
+3. **Flows.** Graphs in YAML (planner, coder, tester, reviewer), plus a visual editor to change
+   them without touching YAML.
+4. **A manager.** A hierarchical orchestrator with a task board: it creates tasks, the team
+   executes, it reviews and sends work back.
+5. **Tools and permissions.** A credential vault outside the repo, per-agent grants
+   (allow / ask / deny), an approval queue and an audit log.
+6. **Guidelines.** A checkable definition of done, enforced by a "Guardian" step that sent work
+   back when tests, README or changelog were missing.
+7. **Harnesses.** OpenHands running headless in a locked-down container.
+8. **The Office.** A UI where each job was a room, the cats sat around a table, the meeting
+   streamed live and the delivery rendered the app in an iframe.
+
+Every piece worked. There were 215 tests passing. Then I looked at it as the person who was
+supposed to use it, and said it out loud:
+
+<Callout type="broke">
+  "I don't feel any connection to this. It looks like something that doesn't work." Everything
+  worked in isolation, and nothing worked as a product. I had built the platform before I had
+  a single path from "I want X" to "here is X" that felt right. There was no vertical slice,
+  only layers.
+</Callout>
+
+The individual bugs along the way were real and worth writing down, because each one cost an
+afternoon:
+
+- **`uv run` holding a lock.** Long-running services started with `uv run` hold the uv cache
+  lock, so every other `uv` command hangs. Services now run from the venv binary.
+- **A 20-minute silent hang.** The OpenAI client defaults to a 600 s timeout with 3 internal
+  retries. One stuck call to the gateway froze a run for 20 minutes. Now it's one attempt with
+  a hard timeout, and retries happen in my code, with backoff, only for transient errors.
+- **The Mac went to sleep.** Runs froze overnight. `caffeinate -i` fixed it.
+- **The free tier ran out.** OpenHands makes dozens of model calls per task. Gemini's free tier
+  (500 requests per day per model) was gone before lunch.
+- **A false failure.** I flagged harness runs as failed when the output contained `Traceback`.
+  But the agent runs `pip` and `pytest`, sees tracebacks and recovers. The pattern was mine, not
+  the agent's.
+- **Out of its lane.** The back-end cat edited the README, which was outside its folder, and my
+  guardrail reverted the change. The guardrail was right; the design was wrong, because nobody
+  owned the README. That's how Novelo was hired.
+
+## Starting over
+
+I tagged everything as `v0-escritorio` and deleted it from `main`. That was 10,885 lines. I kept
+only the gateway, because it was boring and correct.
+
+The new rule: **one thin slice at a time, end to end, used by me before the next one starts.**
+
+### Slice 1: a leader that plans with me
+
+Two screens. In **Cats** I create and configure an agent: role (leader or team), specialty,
+personality, model, memory and look. In **Projects** I start a conversation with a leader, and
+the project builds itself on the right side of the screen while it talks.
+
+The leader walks through five stages: idea, segments, team, cards, ready. It doesn't write the
+plan as prose. It calls tools (`save_segment`, `save_card`, `mark_ready`...) that change a JSON
+file, and **the tools validate everything**:
+
+- A card's owner must exist on the team.
+- A dependency must exist and can't form a cycle.
+- "Ready" only passes when every segment has cards and every card has an owner and acceptance
+  criteria.
+
+When a tool refuses, the error goes back to the model and it fixes itself.
+
+First real conversation: a contacts app, two messages, three segments, five cards with the
+right dependencies, US$ 0.006. It also showed three bugs in ten minutes:
+
+- **No name.** The leader never named the project.
+- **Invented IDs.** It created cards with IDs it made up (`C1`, `C2`) in the same batch as the
+  dependencies pointing to them. My code rejected the IDs, so the dependencies were silently
+  dropped.
+- **Cards too big.** It made one card per segment, which is a whole feature, not a card.
+
+All three were fixed in the prompt and in the tool contract, and all three would have been
+invisible in a test suite.
+
+### Slice 2: the cats write the code
+
+With a project marked ready, I press **Execute** and one card runs:
+
+- **Where.** The project gets its own git repo, outside the platform. The card runs on a
+  branch, `card/C1`.
+- **What it gets.** The owner cat's OpenHands receives its personality, the project summary,
+  the card, the acceptance criteria and what the previous cards delivered.
+- **Isolation.** It runs in a container on an internal Docker network, which reaches only the
+  gateway and an egress proxy that allows npm, PyPI and GitHub. There are no Linux
+  capabilities and no root. The agent's key goes in by environment variable *name*, so it
+  never shows up in `ps`.
+- **Review.** When it finishes, the platform commits, and I review the diff. Approve means
+  merge into `main`. "Request changes" throws the branch away and runs again with my note.
+
+The first card took 3 minutes and US$ 0.10: a FastAPI app with SQLite, three tests passing,
+`requirements.txt` and a README.
+
+Then came the screen I didn't know I needed: **the cat's computer.** OpenHands emits one JSON
+event per step, so the card page now shows a live terminal with:
+
+- the commands it runs and their output;
+- the files it writes, with the code;
+- what it was thinking before each step.
+
+Watching that first run, I saw `pytest` fail four times (exit 127, then 2, then 2 again) until
+it created a virtualenv and got it right.
+
+<Callout type="learned">
+  Watching the agent work did more for my trust than any test I had written for it. When I
+  saw the four failed `pytest` runs I wasn't worried, because I could see it recover. In v0 the
+  same run would have been a green check or a red cross.
+</Callout>
+
+## The architecture today
+
+<Mermaid
+  caption="Two slices: planning, then execution. Every model call goes through the gateway."
+  chart={`
+flowchart TD
+  Me([Me]) -->|chat| L[Leader cat]
+  L -->|validated tools| P[(Plan: segments and cards)]
+  P -->|ready| X[Executor: one card at a time]
+  X --> O[OpenHands in an isolated container]
+  O -->|code on branch card/N| R[(Project repo)]
+  R -->|diff and live steps| Me
+  Me -->|approve = merge| R
+  L --> G[LiteLLM gateway]
+  O --> G
+  G --> M[Gemini]
+`}
+/>
+
+It's about 2,500 lines, down from 6,200, with 11 modules instead of 29, and it does more of
+what I actually wanted.
+
+## What I learned
+
+- **Build a vertical slice first, even an ugly one.** Infrastructure without a use path is
+  just inventory. The gateway survived the rewrite because it was the only part every path
+  needed.
+- **Put validation in tools, not in prompts.** "Never invent team members" in a prompt is a
+  suggestion. A tool that refuses an unknown owner is a rule, and the model learns from the
+  refusal in the same turn.
+- **Keep concurrent writers out of the same file.** The plan and the execution state live in
+  separate files, so the leader can keep talking while a card runs. Someone still had to put
+  them in the same folder: the project list broke the first time a card ran, because a glob
+  for `*.json` picked up the execution file.
+- **The cats were not decoration.** A name and a face for each agent made the screens readable
+  ("Biscoito is on C2") in a way that `agent-back-1` never did.
+
+## What's next
+
+Card by card execution works, with my approval in between. Next comes running the whole
+project with fewer clicks, deciding what "done" means per card without me reading every diff,
+and a second model provider, because the free tier won't survive a real project.
