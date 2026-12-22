@@ -4,7 +4,7 @@ date: "2026-12-22"
 number: 10
 series: "leona-agent"
 category: "AI"
-description: "Minha agente de SRE roda num modelo grátis e barato e vivia falando em vez de fazer. Antes de mudar qualquer coisa, montei o eval mais sem graça possível: incidentes reais como cenários, a agente de verdade, ferramentas simuladas, regras determinísticas e uma linha de base. Ela foi de 38% para 96% com uma mudança no prompt, e o erro era meu."
+description: "Minha agente de SRE roda num modelo grátis e barato e vivia falando em vez de fazer. Antes de mudar qualquer coisa, montei o eval mais sem graça possível: incidentes reais como cenários, a agente de verdade, ferramentas simuladas, regras determinísticas e uma linha de base. Ela foi de 38% para 96% com uma mudança no prompt, 100% ao repetir, e o erro era meu."
 tags:
   - Agents
   - Evals
@@ -12,7 +12,7 @@ tags:
   - LLM
   - Side Project
   - Build Log
-draft: true
+draft: false
 ---
 
 import Callout from '../../../src/components/Callout.astro';
@@ -200,9 +200,12 @@ Cada rodada guarda uma anotação do que mudou e o commit em que rodou.
 | --- | --- | --- |
 | 1 | linha de base | **38%** |
 | 2 | prompt do ops: agir no pedido direto; a ferramenta pede o OK | **96%** |
+| 3 | nada, mesmo prompt, 5 repetições em vez de 3 | **100%** (40 de 40) |
 
-A única falha: em uma de três tentativas de "reinicia a máquina do grafana" ela passou o IP em vez do
-nome da máquina.
+A única falha da rodada 2: em uma de três tentativas de "reinicia a máquina do grafana" ela passou o IP
+em vez do nome da máquina. A rodada 3 não mudou nada de propósito. Ela estava lá para conferir, com mais
+repetições, se os 96% eram sorte. Quarenta tentativas, quarenta acertos e zero erro de infraestrutura,
+mesmo com a cota grátis devolvendo 429 no meio do caminho: as novas tentativas seguraram.
 
 ![A tela de avaliação no painel: nota atual, a diferença para a rodada anterior e cada cenário por rodada. Cada ✗ que vira ✓ é a mudança no prompt](/log-010-eval-screen.jpg)
 
@@ -252,7 +255,7 @@ incidentes que eu já tive. Dentro dessas paredes, eu quero que o modelo *aja*, 
 
 ## O que eu não estou afirmando
 
-96% numa prova de oito questões não quer dizer que a Jujuba está 96% boa. Eu ajustei o prompt olhando
+100% numa prova de oito questões não quer dizer que a Jujuba está 100% boa. Eu ajustei o prompt olhando
 essas falhas, que é exatamente como se decora uma prova. Os cenários só conferem como ela *começa*, uma
 mensagem de profundidade, não se o Grafana subiu de fato. E lendo um trace eu vi ela montar um card com
 um id de VM e um IP que já estavam em uso, coisa que nenhuma regra confere ainda.

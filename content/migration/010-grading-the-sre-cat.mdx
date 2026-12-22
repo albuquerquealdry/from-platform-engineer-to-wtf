@@ -4,7 +4,7 @@ date: "2026-12-22"
 number: 10
 series: "leona-agent"
 category: "AI"
-description: "My SRE agent runs on a free, cheap model and kept talking instead of acting. Before changing anything I built the most boring eval I could: real incidents as scenarios, the real agent, simulated tools, deterministic checks, a baseline. It went from 38% to 96% with one prompt change, and the bug was mine."
+description: "My SRE agent runs on a free, cheap model and kept talking instead of acting. Before changing anything I built the most boring eval I could: real incidents as scenarios, the real agent, simulated tools, deterministic checks, a baseline. It went from 38% to 96% with one prompt change, 100% when repeated, and the bug was mine."
 tags:
   - Agents
   - Evals
@@ -12,7 +12,7 @@ tags:
   - LLM
   - Side Project
   - Build Log
-draft: true
+draft: false
 ---
 
 import Callout from '../../src/components/Callout.astro';
@@ -204,9 +204,12 @@ Every run stores a note of what changed and the commit it ran on.
 | --- | --- | --- |
 | 1 | baseline | **38%** |
 | 2 | ops prompt: act on direct requests; tools ask for the OK | **96%** |
+| 3 | nothing, same prompt, 5 repetitions instead of 3 | **100%** (40 of 40) |
 
-The one miss: in one of three attempts at "reboot the Grafana machine" she passed the IP instead of
-the machine name.
+The one miss in run 2: in one of three attempts at "reboot the Grafana machine" she passed the IP
+instead of the machine name. Run 3 changed nothing on purpose. It was there to check whether 96% was
+luck, with more repetitions. Forty attempts, forty passes, and zero infrastructure errors, even with
+the free tier returning 429s along the way: the retries held.
 
 ![The evaluation screen in the panel: current score, the change against the previous run, and every scenario per run. Every ✗ that turns into ✓ is the prompt change](/log-010-eval-screen.jpg)
 
@@ -256,7 +259,7 @@ cheaply, and an eval is how I know it does.
 
 ## What I'm not claiming
 
-96% on an exam of eight questions does not mean Jujuba is 96% good. I tuned the prompt looking at
+100% on an exam of eight questions does not mean Jujuba is 100% good. I tuned the prompt looking at
 these failures, which is exactly how you overfit an exam. The scenarios only check how she *starts*,
 one message deep, not whether the Grafana actually came up. And while reading a trace I saw her build
 a card with a VM id and an IP that were already in use, which no rule checks yet.
